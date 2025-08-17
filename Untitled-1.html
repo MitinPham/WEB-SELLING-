@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartShop360 - Cửa hàng thông minh</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        
+        .product-card {
+            transition: all 0.3s ease;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .ai-glow {
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.3);
+        }
+        
+        .chat-bubble {
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .typing-indicator {
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="bg-white shadow-lg sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center">
+                    <div class="gradient-bg text-white px-3 py-2 rounded-lg font-bold text-xl">
+                        SmartShop360
+                    </div>
+                </div>
+                
+                <!-- Search Bar -->
+                <div class="flex-1 max-w-2xl mx-8">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Tìm kiếm sản phẩm, thương hiệu..." 
+                               class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                        <button onclick="startVoiceSearch()" class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-blue-500 text-white px-4 py-1 rounded-full hover:bg-blue-600">
+                            <i class="fas fa-microphone mr-1"></i> <span id="voiceStatus">AI</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- User Actions -->
+                <div class="flex items-center space-x-4">
+                    <button class="relative p-2 text-gray-600 hover:text-blue-600">
+                        <i class="fas fa-heart text-xl"></i>
+                        <span class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">3</span>
+                    </button>
+                    <button class="relative p-2 text-gray-600 hover:text-blue-600">
+                        <i class="fas fa-shopping-cart text-xl"></i>
+                        <span class="absolute -top-1 -right-1 bg-blue-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">5</span>
+                    </button>
+                    <button class="bg-gradient-to-r from-blue-500 to-purple-600 text-white px-4 py-2 rounded-full hover:from-blue-600 hover:to-purple-700">
+                        <i class="fas fa-user mr-2"></i>Đăng nhập
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- AI Assistant Chat -->
+    <div id="aiChat" class="fixed bottom-6 right-6 z-50">
+        <div id="chatWindow" class="hidden bg-white rounded-2xl shadow-2xl w-80 h-96 flex flex-col">
+            <div class="gradient-bg text-white p-4 rounded-t-2xl">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <div class="w-8 h-8 bg-white bg-opacity-20 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-robot text-sm"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold">AI Shopping Assistant</h3>
+                            <p class="text-xs opacity-80">Trực tuyến 24/7</p>
+                        </div>
+                    </div>
+                    <button onclick="toggleChat()" class="text-white hover:bg-white hover:bg-opacity-20 p-1 rounded">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div id="chatMessages" class="flex-1 p-4 overflow-y-auto space-y-3">
+                <div class="chat-bubble bg-gray-100 p-3 rounded-lg max-w-xs">
+                    <p class="text-sm">Xin chào! Tôi là AI Assistant của SmartShop360. Tôi có thể giúp bạn:</p>
+                    <div class="mt-2 space-y-1 text-xs">
+                        <div>🔍 Tìm sản phẩm phù hợp</div>
+                        <div>💰 So sánh giá tốt nhất</div>
+                        <div>⭐ Phân tích đánh giá</div>
+                        <div>🎁 Tìm khuyến mãi</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4 border-t">
+                <div class="flex space-x-2">
+                    <input type="text" id="chatInput" placeholder="Nhập câu hỏi..." 
+                           class="flex-1 px-3 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <button onclick="sendMessage()" class="bg-blue-500 text-white px-4 py-2 rounded-full hover:bg-blue-600">
+                        <i class="fas fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <button onclick="toggleChat()" class="ai-glow bg-gradient-to-r from-blue-500 to-purple-600 text-white w-14 h-14 rounded-full shadow-lg hover:shadow-xl transition-all duration-300">
+            <i class="fas fa-robot text-xl"></i>
+        </button>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Hero Section -->
+        <section class="gradient-bg rounded-3xl text-white p-8 mb-8">
+            <div class="grid md:grid-cols-2 gap-8 items-center">
+                <div>
+                    <h1 class="text-4xl font-bold mb-4">Mua sắm thông minh với AI</h1>
+                    <p class="text-xl mb-6 opacity-90">Trải nghiệm mua sắm cá nhân hóa, gợi ý thông minh và hỗ trợ AI 24/7</p>
+                    <div class="flex space-x-4">
+                        <button class="bg-white text-blue-600 px-6 py-3 rounded-full font-semibold hover:bg-gray-100">
+                            Khám phá ngay
+                        </button>
+                        <button class="border-2 border-white text-white px-6 py-3 rounded-full font-semibold hover:bg-white hover:text-blue-600">
+                            Xem demo AR
+                        </button>
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div class="bg-white bg-opacity-10 rounded-2xl p-6">
+                        <i class="fas fa-brain text-6xl mb-4"></i>
+                        <h3 class="text-xl font-semibold mb-2">AI-Powered Shopping</h3>
+                        <p class="opacity-80">Gợi ý thông minh dựa trên sở thích cá nhân</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Product Comparison -->
+        <section class="mb-8" id="comparisonSection" style="display: none;">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold">So sánh sản phẩm</h2>
+                    <button onclick="clearComparison()" class="text-red-500 hover:text-red-700">
+                        <i class="fas fa-times mr-2"></i>Xóa tất cả
+                    </button>
+                </div>
+                <div id="comparisonGrid" class="grid md:grid-cols-3 gap-6">
+                    <!-- Comparison items will be added here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Smart Filters -->
+        <section class="mb-8">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-2xl font-bold mb-6">Bộ lọc thông minh</h2>
+                <div class="grid md:grid-cols-4 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Danh mục</label>
+                        <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option>Tất cả danh mục</option>
+                            <option>Điện thoại & Tablet</option>
+                            <option>Laptop & Máy tính</option>
+                            <option>Thời trang</option>
+                            <option>Gia dụng</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Khoảng giá</label>
+                        <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option>Tất cả mức giá</option>
+                            <option>Dưới 1 triệu</option>
+                            <option>1-5 triệu</option>
+                            <option>5-10 triệu</option>
+                            <option>Trên 10 triệu</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Thương hiệu</label>
+                        <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option>Tất cả thương hiệu</option>
+                            <option>Apple</option>
+                            <option>Samsung</option>
+                            <option>Xiaomi</option>
+                            <option>Dell</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Đánh giá</label>
+                        <select class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                            <option>Tất cả đánh giá</option>
+                            <option>⭐⭐⭐⭐⭐ 5 sao</option>
+                            <option>⭐⭐⭐⭐ 4 sao trở lên</option>
+                            <option>⭐⭐⭐ 3 sao trở lên</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Recommendations -->
+        <section class="mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold">Gợi ý dành riêng cho bạn</h2>
+                <div class="flex items-center text-blue-600">
+                    <i class="fas fa-brain mr-2"></i>
+                    <span class="text-sm">Được cá nhân hóa bởi AI</span>
+                </div>
+            </div>
+            
+            <div class="grid md:grid-cols-4 gap-6">
+                <div class="product-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="relative">
+                        <div class="h-48 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <i class="fas fa-mobile-alt text-6xl text-gray-500"></i>
+                        </div>
+                        <div class="absolute top-3 left-3 bg-red-500 text-white px-2 py-1 rounded-full text-xs">
+                            -25%
+                        </div>
+                        <div class="absolute top-3 right-3 bg-blue-500 text-white px-2 py-1 rounded-full text-xs">
+                            AI Pick
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold mb-2">iPhone 15 Pro Max</h3>
+                        <div class="flex items-center mb-2">
+                            <div class="text-yellow-400">⭐⭐⭐⭐⭐</div>
+                            <span class="text-sm text-gray-600 ml-2">(1,234 đánh giá)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xl font-bold text-red-600">28.990.000₫</span>
+                                <span class="text-sm text-gray-500 line-through ml-2">38.990.000₫</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 mt-3">
+                            <button onclick="addToCart(this)" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                Thêm vào giỏ
+                            </button>
+                            <button onclick="tryAR(this)" class="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600" title="Thử AR">
+                                <i class="fas fa-cube"></i>
+                            </button>
+                            <button onclick="addToComparison(this)" class="bg-green-500 text-white px-3 py-2 rounded-lg hover:bg-green-600" title="So sánh">
+                                <i class="fas fa-balance-scale"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="relative">
+                        <div class="h-48 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <i class="fas fa-laptop text-6xl text-gray-500"></i>
+                        </div>
+                        <div class="absolute top-3 left-3 bg-green-500 text-white px-2 py-1 rounded-full text-xs">
+                            Mới
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold mb-2">MacBook Air M3</h3>
+                        <div class="flex items-center mb-2">
+                            <div class="text-yellow-400">⭐⭐⭐⭐⭐</div>
+                            <span class="text-sm text-gray-600 ml-2">(856 đánh giá)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xl font-bold text-blue-600">32.990.000₫</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 mt-3">
+                            <button onclick="addToCart(this)" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                Thêm vào giỏ
+                            </button>
+                            <button onclick="tryAR(this)" class="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600" title="Thử AR">
+                                <i class="fas fa-cube"></i>
+                            </button>
+                            <button onclick="addToComparison(this)" class="bg-green-500 text-white px-3 py-2 rounded-lg hover:bg-green-600" title="So sánh">
+                                <i class="fas fa-balance-scale"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="relative">
+                        <div class="h-48 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <i class="fas fa-headphones text-6xl text-gray-500"></i>
+                        </div>
+                        <div class="absolute top-3 left-3 bg-purple-500 text-white px-2 py-1 rounded-full text-xs">
+                            Trending
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold mb-2">AirPods Pro 2</h3>
+                        <div class="flex items-center mb-2">
+                            <div class="text-yellow-400">⭐⭐⭐⭐⭐</div>
+                            <span class="text-sm text-gray-600 ml-2">(2,156 đánh giá)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xl font-bold text-blue-600">6.490.000₫</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 mt-3">
+                            <button onclick="addToCart(this)" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                Thêm vào giỏ
+                            </button>
+                            <button onclick="tryAR(this)" class="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600" title="Thử AR">
+                                <i class="fas fa-cube"></i>
+                            </button>
+                            <button onclick="addToComparison(this)" class="bg-green-500 text-white px-3 py-2 rounded-lg hover:bg-green-600" title="So sánh">
+                                <i class="fas fa-balance-scale"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="product-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="relative">
+                        <div class="h-48 bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
+                            <i class="fas fa-tablet-alt text-6xl text-gray-500"></i>
+                        </div>
+                        <div class="absolute top-3 left-3 bg-orange-500 text-white px-2 py-1 rounded-full text-xs">
+                            Hot Deal
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <h3 class="font-semibold mb-2">iPad Air M2</h3>
+                        <div class="flex items-center mb-2">
+                            <div class="text-yellow-400">⭐⭐⭐⭐⭐</div>
+                            <span class="text-sm text-gray-600 ml-2">(743 đánh giá)</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <span class="text-xl font-bold text-red-600">16.990.000₫</span>
+                                <span class="text-sm text-gray-500 line-through ml-2">19.990.000₫</span>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2 mt-3">
+                            <button onclick="addToCart(this)" class="flex-1 bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600">
+                                Thêm vào giỏ
+                            </button>
+                            <button onclick="tryAR(this)" class="bg-purple-500 text-white px-3 py-2 rounded-lg hover:bg-purple-600" title="Thử AR">
+                                <i class="fas fa-cube"></i>
+                            </button>
+                            <button onclick="addToComparison(this)" class="bg-green-500 text-white px-3 py-2 rounded-lg hover:bg-green-600" title="So sánh">
+                                <i class="fas fa-balance-scale"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Live Shopping -->
+        <section class="mb-8">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold">Live Shopping</h2>
+                    <div class="flex items-center text-red-500">
+                        <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse mr-2"></div>
+                        <span class="text-sm font-medium">ĐANG PHÁT TRỰC TIẾP</span>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-3 gap-6">
+                    <div class="md:col-span-2">
+                        <div class="relative bg-black rounded-xl overflow-hidden">
+                            <div class="aspect-video bg-gradient-to-br from-purple-900 to-blue-900 flex items-center justify-center">
+                                <div class="text-center text-white">
+                                    <i class="fas fa-play-circle text-6xl mb-4"></i>
+                                    <h3 class="text-xl font-semibold">iPhone 15 Series - Khuyến mãi đặc biệt</h3>
+                                    <p class="text-sm opacity-80 mt-2">Đang có 1,234 người xem</p>
+                                </div>
+                            </div>
+                            <div class="absolute bottom-4 left-4 right-4">
+                                <div class="bg-black bg-opacity-50 text-white p-3 rounded-lg">
+                                    <p class="text-sm">💬 AI Bot: Chào mọi người! Hôm nay có ưu đãi đặc biệt cho iPhone 15 Pro Max chỉ 28.9 triệu!</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="space-y-4">
+                        <div class="bg-gray-50 rounded-xl p-4">
+                            <h4 class="font-semibold mb-3">Sản phẩm đang giới thiệu</h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-12 h-12 bg-gray-200 rounded-lg flex items-center justify-center">
+                                        <i class="fas fa-mobile-alt text-gray-500"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="font-medium text-sm">iPhone 15 Pro Max</p>
+                                        <p class="text-red-600 font-bold">28.990.000₫</p>
+                                    </div>
+                                    <button class="bg-red-500 text-white px-3 py-1 rounded-full text-xs">
+                                        Mua ngay
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-gray-50 rounded-xl p-4">
+                            <h4 class="font-semibold mb-3">Chat trực tiếp</h4>
+                            <div class="space-y-2 text-sm max-h-32 overflow-y-auto">
+                                <div><strong>User123:</strong> Có bảo hành không ạ?</div>
+                                <div class="text-blue-600"><strong>AI Bot:</strong> Có bảo hành chính hãng 12 tháng nhé!</div>
+                                <div><strong>Buyer456:</strong> Còn màu xanh không?</div>
+                                <div class="text-blue-600"><strong>AI Bot:</strong> Còn đầy đủ các màu bạn ơi!</div>
+                            </div>
+                            <div class="mt-3 flex space-x-2">
+                                <input type="text" placeholder="Nhập tin nhắn..." class="flex-1 px-3 py-2 border rounded-lg text-sm">
+                                <button class="bg-blue-500 text-white px-3 py-2 rounded-lg">
+                                    <i class="fas fa-paper-plane"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Smart Payment & Shipping -->
+        <section class="mb-8">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <h2 class="text-2xl font-bold mb-6">Thanh toán & Vận chuyển thông minh</h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="bg-gradient-to-r from-blue-50 to-purple-50 p-6 rounded-xl">
+                        <h3 class="font-semibold mb-4 flex items-center">
+                            <i class="fas fa-credit-card mr-2 text-blue-500"></i>
+                            Phương thức thanh toán
+                        </h3>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="bg-white p-3 rounded-lg text-center shadow-sm">
+                                <i class="fab fa-cc-visa text-2xl text-blue-600 mb-2"></i>
+                                <p class="text-xs">Visa/Master</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-lg text-center shadow-sm">
+                                <div class="w-8 h-8 bg-pink-500 rounded mx-auto mb-2 flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">M</span>
+                                </div>
+                                <p class="text-xs">MoMo</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-lg text-center shadow-sm">
+                                <div class="w-8 h-8 bg-blue-500 rounded mx-auto mb-2 flex items-center justify-center">
+                                    <span class="text-white text-xs font-bold">Z</span>
+                                </div>
+                                <p class="text-xs">ZaloPay</p>
+                            </div>
+                        </div>
+                        <div class="mt-4 p-3 bg-green-100 rounded-lg">
+                            <p class="text-sm text-green-700">
+                                <i class="fas fa-shield-alt mr-2"></i>
+                                AI tự động chọn phương thức tối ưu
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-green-50 to-blue-50 p-6 rounded-xl">
+                        <h3 class="font-semibold mb-4 flex items-center">
+                            <i class="fas fa-shipping-fast mr-2 text-green-500"></i>
+                            Vận chuyển thông minh
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between p-3 bg-white rounded-lg shadow-sm">
+                                <div class="flex items-center">
+                                    <i class="fas fa-truck text-blue-500 mr-3"></i>
+                                    <div>
+                                        <p class="font-medium text-sm">Giao hàng nhanh</p>
+                                        <p class="text-xs text-gray-600">2-4 giờ</p>
+                                    </div>
+                                </div>
+                                <span class="text-green-600 font-semibold">Miễn phí</span>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-white rounded-lg shadow-sm">
+                                <div class="flex items-center">
+                                    <i class="fas fa-plane text-purple-500 mr-3"></i>
+                                    <div>
+                                        <p class="font-medium text-sm">Giao hàng siêu tốc</p>
+                                        <p class="text-xs text-gray-600">30-60 phút</p>
+                                    </div>
+                                </div>
+                                <span class="text-blue-600 font-semibold">25.000₫</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 p-3 bg-blue-100 rounded-lg">
+                            <p class="text-sm text-blue-700">
+                                <i class="fas fa-map-marker-alt mr-2"></i>
+                                Theo dõi đơn hàng real-time
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Smart Analytics Dashboard (for sellers) -->
+        <section class="mb-8">
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl font-bold">Dashboard Người bán</h2>
+                    <button class="bg-gradient-to-r from-green-500 to-blue-500 text-white px-4 py-2 rounded-lg">
+                        <i class="fas fa-chart-line mr-2"></i>Xem chi tiết
+                    </button>
+                </div>
+                
+                <div class="grid md:grid-cols-4 gap-6">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-blue-100">Doanh thu hôm nay</p>
+                                <p class="text-2xl font-bold">45.2M₫</p>
+                                <p class="text-sm text-blue-100">+12% so với hôm qua</p>
+                            </div>
+                            <i class="fas fa-chart-line text-3xl text-blue-200"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-green-500 to-green-600 text-white p-6 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-green-100">Đơn hàng mới</p>
+                                <p class="text-2xl font-bold">127</p>
+                                <p class="text-sm text-green-100">+8% so với hôm qua</p>
+                            </div>
+                            <i class="fas fa-shopping-bag text-3xl text-green-200"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-6 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-purple-100">Sản phẩm bán chạy</p>
+                                <p class="text-2xl font-bold">iPhone 15</p>
+                                <p class="text-sm text-purple-100">89 sản phẩm đã bán</p>
+                            </div>
+                            <i class="fas fa-fire text-3xl text-purple-200"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-orange-500 to-orange-600 text-white p-6 rounded-xl">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-orange-100">Tỷ lệ chuyển đổi</p>
+                                <p class="text-2xl font-bold">3.4%</p>
+                                <p class="text-sm text-orange-100">+0.5% so với tuần trước</p>
+                            </div>
+                            <i class="fas fa-percentage text-3xl text-orange-200"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-white py-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid md:grid-cols-4 gap-8">
+                <div>
+                    <div class="gradient-bg text-white px-3 py-2 rounded-lg font-bold text-xl mb-4 inline-block">
+                        SmartShop360
+                    </div>
+                    <p class="text-gray-400 mb-4">Nền tảng thương mại điện tử thông minh với AI, mang đến trải nghiệm mua sắm tối ưu.</p>
+                    <div class="flex space-x-4">
+                        <i class="fab fa-facebook text-2xl text-blue-500 hover:text-blue-400 cursor-pointer"></i>
+                        <i class="fab fa-instagram text-2xl text-pink-500 hover:text-pink-400 cursor-pointer"></i>
+                        <i class="fab fa-youtube text-2xl text-red-500 hover:text-red-400 cursor-pointer"></i>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="font-semibold mb-4">Dịch vụ</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white">Gợi ý AI</a></li>
+                        <li><a href="#" class="hover:text-white">Trải nghiệm AR/VR</a></li>
+                        <li><a href="#" class="hover:text-white">Live Shopping</a></li>
+                        <li><a href="#" class="hover:text-white">Phân tích thông minh</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="font-semibold mb-4">Hỗ trợ</h3>
+                    <ul class="space-y-2 text-gray-400">
+                        <li><a href="#" class="hover:text-white">Trung tâm trợ giúp</a></li>
+                        <li><a href="#" class="hover:text-white">Chính sách bảo hành</a></li>
+                        <li><a href="#" class="hover:text-white">Đổi trả</a></li>
+                        <li><a href="#" class="hover:text-white">Liên hệ</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="font-semibold mb-4">Kết nối với chúng tôi</h3>
+                    <p class="text-gray-400 mb-4">Nhận thông tin khuyến mãi và sản phẩm mới</p>
+                    <div class="flex space-x-2">
+                        <input type="email" placeholder="Email của bạn" class="flex-1 px-3 py-2 bg-gray-800 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600">
+                            Đăng ký
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
+                <p>&copy; 2024 SmartShop360. Tất cả quyền được bảo lưu. | Được phát triển với ❤️ và AI</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // AI Chat functionality
+        function toggleChat() {
+            const chatWindow = document.getElementById('chatWindow');
+            chatWindow.classList.toggle('hidden');
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const messages = document.getElementById('chatMessages');
+            const message = input.value.trim();
+            
+            if (message) {
+                // Add user message
+                const userMessage = document.createElement('div');
+                userMessage.className = 'chat-bubble bg-blue-500 text-white p-3 rounded-lg max-w-xs ml-auto';
+                userMessage.innerHTML = `<p class="text-sm">${message}</p>`;
+                messages.appendChild(userMessage);
+                
+                // Clear input
+                input.value = '';
+                
+                // Simulate AI response
+                setTimeout(() => {
+                    const aiResponse = document.createElement('div');
+                    aiResponse.className = 'chat-bubble bg-gray-100 p-3 rounded-lg max-w-xs';
+                    
+                    let response = '';
+                    if (message.toLowerCase().includes('laptop')) {
+                        response = 'Tôi tìm thấy một số laptop phù hợp với bạn! MacBook Air M3 đang có giá tốt 32.9 triệu. Bạn có muốn xem thêm thông tin không?';
+                    } else if (message.toLowerCase().includes('giá')) {
+                        response = 'Tôi có thể giúp bạn so sánh giá từ nhiều nhà cung cấp. Bạn đang quan tâm sản phẩm nào?';
+                    } else if (message.toLowerCase().includes('khuyến mãi')) {
+                        response = 'Hiện tại có nhiều khuyến mãi hấp dẫn: iPhone 15 Pro Max giảm 25%, iPad Air M2 giảm 15%. Bạn muốn xem chi tiết không?';
+                    } else {
+                        response = 'Cảm ơn bạn đã liên hệ! Tôi đang phân tích yêu cầu của bạn. Bạn có thể cho tôi biết thêm chi tiết không?';
+                    }
+                    
+                    aiResponse.innerHTML = `<p class="text-sm">${response}</p>`;
+                    messages.appendChild(aiResponse);
+                    messages.scrollTop = messages.scrollHeight;
+                }, 1000);
+                
+                messages.scrollTop = messages.scrollHeight;
+            }
+        }
+
+        // Enter key support for chat
+        document.getElementById('chatInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Search functionality
+        document.getElementById('searchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const query = this.value.trim();
+                if (query) {
+                    alert(`Đang tìm kiếm: "${query}"\n\nTính năng tìm kiếm AI sẽ:\n• Phân tích từ khóa thông minh\n• Gợi ý sản phẩm liên quan\n• Lọc theo sở thích cá nhân`);
+                }
+            }
+        });
+
+        // Voice Search functionality
+        function startVoiceSearch() {
+            const voiceStatus = document.getElementById('voiceStatus');
+            const searchInput = document.getElementById('searchInput');
+            
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.lang = 'vi-VN';
+                recognition.continuous = false;
+                recognition.interimResults = false;
+                
+                voiceStatus.textContent = 'Đang nghe...';
+                voiceStatus.parentElement.classList.add('bg-red-500');
+                
+                recognition.onresult = function(event) {
+                    const transcript = event.results[0][0].transcript;
+                    searchInput.value = transcript;
+                    voiceStatus.textContent = 'AI';
+                    voiceStatus.parentElement.classList.remove('bg-red-500');
+                    
+                    // Simulate AI processing
+                    setTimeout(() => {
+                        alert(`Tìm kiếm bằng giọng nói: "${transcript}"\n\nAI đã phân tích và tìm thấy ${Math.floor(Math.random() * 50) + 10} sản phẩm phù hợp!`);
+                    }, 500);
+                };
+                
+                recognition.onerror = function() {
+                    voiceStatus.textContent = 'AI';
+                    voiceStatus.parentElement.classList.remove('bg-red-500');
+                    alert('Không thể nhận diện giọng nói. Vui lòng thử lại!');
+                };
+                
+                recognition.start();
+            } else {
+                alert('Trình duyệt không hỗ trợ nhận diện giọng nói!');
+            }
+        }
+
+        // AR Product Preview
+        function tryAR(button) {
+            const productName = button.closest('.product-card').querySelector('h3').textContent;
+            
+            const arModal = document.createElement('div');
+            arModal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            arModal.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 max-w-md mx-4">
+                    <div class="text-center">
+                        <div class="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <i class="fas fa-cube text-3xl text-purple-500"></i>
+                        </div>
+                        <h3 class="text-xl font-bold mb-2">Trải nghiệm AR</h3>
+                        <p class="text-gray-600 mb-6">Xem ${productName} trong không gian thực tế của bạn</p>
+                        <div class="space-y-3">
+                            <button onclick="this.closest('.fixed').remove()" class="w-full bg-purple-500 text-white py-3 rounded-lg hover:bg-purple-600">
+                                <i class="fas fa-camera mr-2"></i>Mở camera AR
+                            </button>
+                            <button onclick="this.closest('.fixed').remove()" class="w-full border border-gray-300 text-gray-700 py-3 rounded-lg hover:bg-gray-50">
+                                Đóng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(arModal);
+        }
+
+        // Product Comparison
+        let comparisonList = [];
+        
+        function addToComparison(button) {
+            const productCard = button.closest('.product-card');
+            const productName = productCard.querySelector('h3').textContent;
+            const productPrice = productCard.querySelector('.text-xl').textContent;
+            const productRating = productCard.querySelector('.text-yellow-400').textContent;
+            
+            if (comparisonList.length >= 3) {
+                alert('Chỉ có thể so sánh tối đa 3 sản phẩm!');
+                return;
+            }
+            
+            if (comparisonList.find(item => item.name === productName)) {
+                alert('Sản phẩm đã có trong danh sách so sánh!');
+                return;
+            }
+            
+            comparisonList.push({
+                name: productName,
+                price: productPrice,
+                rating: productRating
+            });
+            
+            updateComparisonView();
+            
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-6 bg-green-500 text-white p-4 rounded-lg shadow-lg z-50';
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-balance-scale mr-3"></i>
+                    <div>
+                        <p class="font-semibold">Đã thêm vào so sánh!</p>
+                        <p class="text-sm opacity-90">${productName}</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 2000);
+        }
+        
+        function updateComparisonView() {
+            const section = document.getElementById('comparisonSection');
+            const grid = document.getElementById('comparisonGrid');
+            
+            if (comparisonList.length > 0) {
+                section.style.display = 'block';
+                grid.innerHTML = comparisonList.map(product => `
+                    <div class="bg-gray-50 p-4 rounded-xl">
+                        <div class="flex items-center justify-between mb-3">
+                            <h4 class="font-semibold">${product.name}</h4>
+                            <button onclick="removeFromComparison('${product.name}')" class="text-red-500 hover:text-red-700">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span>Giá:</span>
+                                <span class="font-semibold text-blue-600">${product.price}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Đánh giá:</span>
+                                <span>${product.rating}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Bảo hành:</span>
+                                <span>12 tháng</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                section.style.display = 'none';
+            }
+        }
+        
+        function removeFromComparison(productName) {
+            comparisonList = comparisonList.filter(item => item.name !== productName);
+            updateComparisonView();
+        }
+        
+        function clearComparison() {
+            comparisonList = [];
+            updateComparisonView();
+        }
+
+        // Add to Cart functionality
+        function addToCart(button) {
+            const productName = button.closest('.product-card').querySelector('h3').textContent;
+            
+            // Simulate add to cart with AI recommendation
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-20 right-6 bg-green-500 text-white p-4 rounded-lg shadow-lg z-50';
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-check-circle mr-3"></i>
+                    <div>
+                        <p class="font-semibold">Đã thêm vào giỏ hàng!</p>
+                        <p class="text-sm opacity-90">${productName}</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+                
+                // Show AI recommendation
+                const aiNotification = document.createElement('div');
+                aiNotification.className = 'fixed top-20 right-6 bg-blue-500 text-white p-4 rounded-lg shadow-lg z-50';
+                aiNotification.innerHTML = `
+                    <div class="flex items-center">
+                        <i class="fas fa-robot mr-3"></i>
+                        <div>
+                            <p class="font-semibold">AI gợi ý</p>
+                            <p class="text-sm opacity-90">Khách hàng cũng mua: Ốp lưng, Cáp sạc</p>
+                        </div>
+                    </div>
+                `;
+                
+                document.body.appendChild(aiNotification);
+                
+                setTimeout(() => {
+                    aiNotification.remove();
+                }, 3000);
+            }, 2000);
+        }
+
+        // Simulate real-time updates
+        setInterval(() => {
+            const viewers = Math.floor(Math.random() * 100) + 1200;
+            const viewerElement = document.querySelector('.aspect-video p');
+            if (viewerElement) {
+                viewerElement.textContent = `Đang có ${viewers.toLocaleString()} người xem`;
+            }
+        }, 5000);
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9658e1a2b275e2e8',t:'MTc1MzU4NTE3My4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
